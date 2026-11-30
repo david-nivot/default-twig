@@ -96,6 +96,79 @@ final class ProductCombinationStockSettingsTest extends WebIntegrationTestCase
         self::assertSame(3.5, $fresh->getLowStockThreshold());
     }
 
+    public function testACopyOfTheStockSectionThatStillNamesItsFieldsByPlaceIsReadByPlace(): void
+    {
+        $this->loginFullAdmin();
+        [$product, $first] = $this->productWithACombination();
+        $second = $this->factory->productSaleElement($product, ['quantity' => 7]);
+        $this->factory->productPrice($second, $this->defaultCurrency());
+
+        $payload = [
+            '_token' => $this->tokenOf($product, 'combinations-form'),
+            'product_id' => $product->getId(),
+            'tax_rule' => $product->getTaxRuleId(),
+            'default_pse' => $first->getId(),
+        ] + CombinationGridFields::of([
+            [$first, ['reference' => (string) $first->getRef(), 'quantity' => 7, 'price' => '25']],
+            [$second, ['reference' => (string) $second->getRef(), 'quantity' => 7, 'price' => '25']],
+        ]);
+        // A project copy of _combination_stock_fields from 1.4.0, made before the fields were named by id.
+        $payload['out_of_stock_policy'] = ['1', '2'];
+        $payload['preorder_limit'] = ['', '10'];
+        $payload['restock_date'] = ['2031-01-10', '2031-03-15'];
+        $payload['low_stock_threshold'] = ['1', '3.5'];
+        $this->client->request('POST', self::COMBINATIONS_URL, $payload);
+
+        self::assertSame(302, $this->client->getResponse()->getStatusCode());
+        $freshFirst = $this->freshSaleElement($first);
+        self::assertSame(OutOfStockPolicy::Unlimited->value, $freshFirst->getOutOfStockPolicy());
+        self::assertSame('2031-01-10', $freshFirst->getRestockDate('Y-m-d'));
+        self::assertSame(1.0, $freshFirst->getLowStockThreshold());
+        $freshSecond = $this->freshSaleElement($second);
+        self::assertSame(OutOfStockPolicy::Limited->value, $freshSecond->getOutOfStockPolicy());
+        self::assertSame(10.0, $freshSecond->getPreorderLimit());
+        self::assertSame('2031-03-15', $freshSecond->getRestockDate('Y-m-d'));
+        self::assertSame(3.5, $freshSecond->getLowStockThreshold());
+    }
+
+    public function testALineSkippedByTheGridKeepsItsPlaceInAStockSectionPostedByPlace(): void
+    {
+        $this->loginFullAdmin();
+        [$product, $first] = $this->productWithACombination();
+        $second = $this->factory->productSaleElement($product, ['quantity' => 7]);
+        $this->factory->productPrice($second, $this->defaultCurrency());
+        [, $foreign] = $this->productWithoutCombination();
+
+        $payload = [
+            '_token' => $this->tokenOf($product, 'combinations-form'),
+            'product_id' => $product->getId(),
+            'tax_rule' => $product->getTaxRuleId(),
+            'default_pse' => $first->getId(),
+        ] + CombinationGridFields::of([
+            // A line the page did not render for this product: skipped, it still holds the first place.
+            [$foreign, ['reference' => (string) $foreign->getRef(), 'quantity' => 7, 'price' => '25']],
+            [$first, ['reference' => (string) $first->getRef(), 'quantity' => 7, 'price' => '25']],
+            [$second, ['reference' => (string) $second->getRef(), 'quantity' => 7, 'price' => '25']],
+        ]);
+        $payload['out_of_stock_policy'] = ['2', '1', '2'];
+        $payload['preorder_limit'] = ['99', '', '10'];
+        $payload['restock_date'] = ['2031-12-31', '2031-01-10', '2031-03-15'];
+        $payload['low_stock_threshold'] = ['9', '1', '3.5'];
+        $this->client->request('POST', self::COMBINATIONS_URL, $payload);
+
+        self::assertSame(302, $this->client->getResponse()->getStatusCode());
+        $freshFirst = $this->freshSaleElement($first);
+        self::assertSame(OutOfStockPolicy::Unlimited->value, $freshFirst->getOutOfStockPolicy());
+        self::assertSame('2031-01-10', $freshFirst->getRestockDate('Y-m-d'));
+        self::assertSame(1.0, $freshFirst->getLowStockThreshold());
+        $freshSecond = $this->freshSaleElement($second);
+        self::assertSame(OutOfStockPolicy::Limited->value, $freshSecond->getOutOfStockPolicy());
+        self::assertSame(10.0, $freshSecond->getPreorderLimit());
+        self::assertSame('2031-03-15', $freshSecond->getRestockDate('Y-m-d'));
+        self::assertSame(3.5, $freshSecond->getLowStockThreshold());
+        self::assertNull($this->freshSaleElement($foreign)->getRestockDate(), 'The line of another product is not written.');
+    }
+
     public function testAnEmptyFieldClearsTheSetting(): void
     {
         $this->loginFullAdmin();

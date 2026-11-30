@@ -843,11 +843,10 @@ final class ProductAdvancedController
         $quantities = $form->all('quantity');
         $salePrices = $form->all('sale_price');
         $eans = $form->all('ean_code');
+        // An older copy of _combination_more_fields or _combination_stock_fields posts its fields by place (mpn[]):
+        // a list, never keyed by an id. They are read by place, see onLineOf().
         $mpns = $form->all('mpn');
         $manufacturerBrands = $form->all('manufacturer_brand_id');
-        // An older copy of _combination_more_fields posts these two by place (mpn[]): a list, never keyed by an id.
-        $mpnsByPlace = array_is_list($mpns);
-        $manufacturerBrandsByPlace = array_is_list($manufacturerBrands);
         $onsale = $form->all('onsale');
         $isnew = $form->all('isnew');
         // A grid copy made before the visibility boxes existed sends no marker: leave the visibility as it is.
@@ -873,10 +872,10 @@ final class ProductAdvancedController
 
             // A setting that is not valid costs its own row only, like a missing price.
             $stockSettings = StockSettingsSubmission::fromInput(
-                $outOfStockPolicies[$pseId] ?? null,
-                $preorderLimits[$pseId] ?? null,
-                $restockDates[$pseId] ?? null,
-                $lowStockThresholds[$pseId] ?? null,
+                self::onLineOf($outOfStockPolicies, $place, $pseId),
+                self::onLineOf($preorderLimits, $place, $pseId),
+                self::onLineOf($restockDates, $place, $pseId),
+                self::onLineOf($lowStockThresholds, $place, $pseId),
             );
             if (!$stockSettings->isValid()) {
                 $invalidStockSettings[] = $this->referenceOf($reference, $pseId);
@@ -899,8 +898,8 @@ final class ProductAdvancedController
                 continue;
             }
 
-            $mpn = $mpns[$mpnsByPlace ? $place : $pseId] ?? null;
-            $manufacturerBrand = $manufacturerBrands[$manufacturerBrandsByPlace ? $place : $pseId] ?? null;
+            $mpn = self::onLineOf($mpns, $place, $pseId);
+            $manufacturerBrand = self::onLineOf($manufacturerBrands, $place, $pseId);
 
             $event = new ProductSaleElementUpdateEvent($product, $pseId);
             $event
@@ -1489,7 +1488,7 @@ final class ProductAdvancedController
     }
 
     /**
-     * Only mpn[] and manufacturer_brand_id[] are still read by place, from an older copy of the fold.
+     * The fields of the fold are left out: an older copy of one of its sections is still read by place, see onLineOf().
      *
      * @param ParameterBag<string, mixed> $form
      */
@@ -1503,6 +1502,17 @@ final class ProductAdvancedController
         }
 
         return false;
+    }
+
+    /**
+     * A field of the fold posted by place (mpn[], out_of_stock_policy[]) by an older copy of its section is a list:
+     * the value of a line is at its place. Named by the combination (mpn[12]), it is at the id.
+     *
+     * @param array<array-key, mixed> $posted
+     */
+    private static function onLineOf(array $posted, int $place, int $pseId): mixed
+    {
+        return $posted[array_is_list($posted) ? $place : $pseId] ?? null;
     }
 
     private function noticeGridPostedByPlace(Request $request): void

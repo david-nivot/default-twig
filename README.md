@@ -278,8 +278,9 @@ zero and the restock (`catalog/product/_combination_stock_fields.html.twig`), th
 (`_combination_quantity_rules.html.twig`) and the identifiers (`_combination_more_fields.html.twig`). A theme or a
 project that overrides the back office changes a section in a copy of its file, without copying the whole tab; the
 identifiers are where it adds its own fields. Every field of the grid is named by its combination (`mpn[12]`); a copy
-made when the part number and the manufacturer were still named by their place (`mpn[]`, `manufacturer_brand_id[]`)
-is still read, by place, for these two fields only. A copy of the whole tab that still names the fields of its lines
+of the stock or identifiers section made when its fields were still named by their place (`out_of_stock_policy[]`,
+`preorder_limit[]`, `restock_date[]`, `low_stock_threshold[]`, `mpn[]`, `manufacturer_brand_id[]`) is still read, by
+place, for these fields only. A copy of the whole tab that still names the fields of its lines
 by place (`quantity[]`, `price[]`) saves nothing, and the page says so: read by combination, its stock and weight
 would be written empty.
 
