@@ -369,6 +369,10 @@ final class EffectivePriceBackOfficeTest extends WebIntegrationTestCase
         self::assertStringContainsString('effective_customer_id=', $link);
         self::assertStringEndsWith('#other-prices', $link, 'The page comes back to the card.');
         self::assertCount(1, $crawler->filter('[data-testid="effective-prices-results-capped"]'), 'A full list says it may be cut.');
+        $hint = $crawler->filter('[data-testid="effective-prices-results-capped"]')->text();
+        // The whole term is matched against each column: a first name and a last name together find nobody.
+        self::assertStringContainsString('last name', $hint, 'The hint suggests a search that narrows the list.');
+        self::assertStringNotContainsString('full name', $hint);
 
         $crawler = $this->client->request('GET', self::PANEL.'?product_id='.$product->getId().'&effective_customer_q=Pr');
         self::assertCount(0, $crawler->filter('[data-testid="effective-prices-results"]'));

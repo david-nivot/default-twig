@@ -3331,7 +3331,7 @@ return [
     'inactive sale unit' => 'inactive',
     'Customer group:' => 'Groupe de clients :',
     'or' => 'ou',
-    'Only the first %count% customers are shown: narrow the search (full name, e-mail, reference).' => 'Seuls les %count% premiers clients sont affichés : précisez la recherche (nom complet, e-mail, référence).',
+    'Only the first %count% customers are shown: narrow the search (last name, e-mail, reference).' => 'Seuls les %count% premiers clients sont affichés : précisez la recherche (nom de famille, e-mail, référence).',
     'Some changes on this page are not saved yet: the prices below do not take them into account.' => 'Des modifications de cette page ne sont pas encore enregistrées : les prix ci-dessous n\'en tiennent pas compte.',
     'No customer matches « %search% ».' => 'Aucun client ne correspond à « %search% ».',
     'as soon as it is below its price, even when the combination is not on promotion.' => 'dès qu\'il est inférieur à son prix, même si la combinaison n\'est pas en promo.',

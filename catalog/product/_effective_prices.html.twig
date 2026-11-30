@@ -63,7 +63,7 @@
                 </table>
             </div>
             {% if results|length >= search_limit %}
-                <p class="small text-muted mt-2 mb-0" data-testid="effective-prices-results-capped">{{ 'Only the first %count% customers are shown: narrow the search (full name, e-mail, reference).'|trans({ '%count%': search_limit }) }}</p>
+                <p class="small text-muted mt-2 mb-0" data-testid="effective-prices-results-capped">{{ 'Only the first %count% customers are shown: narrow the search (last name, e-mail, reference).'|trans({ '%count%': search_limit }) }}</p>
             {% endif %}
         {% elseif search is not empty and search|length < search_minimum %}
             <p class="small text-muted mt-2">{{ 'Type at least %count% characters.'|trans({ '%count%': search_minimum }) }}</p>
