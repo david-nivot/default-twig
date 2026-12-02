@@ -388,16 +388,15 @@ final class SaleUnitBackOfficeTest extends WebIntegrationTestCase
         [$product, $pse] = $this->productWithACombination();
         $currency = $this->defaultCurrency();
         $field = '[data-testid="sale-unit-values-low_stock_threshold-'.$pse->getId().'"]';
-        $source = '[data-testid="sale-unit-values-low_stock_threshold-source-'.$pse->getId().'"]';
 
         $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$product->getId());
         self::assertSame('9', $crawler->filter($field)->attr('placeholder'), 'No threshold anywhere: the one of the shop.');
-        self::assertSame('Threshold of the shop', trim($crawler->filter($source)->text('')));
+        self::assertSame('Threshold of the shop', $crawler->filter($field)->attr('title'));
 
         $pse->setLowStockThreshold(4.0)->save();
         $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$product->getId());
         self::assertSame('4', $crawler->filter($field)->attr('placeholder'), 'The threshold of the combination stands in for the one of the unit.');
-        self::assertSame('Threshold of the combination', trim($crawler->filter($source)->text('')));
+        self::assertSame('Threshold of the combination', $crawler->filter($field)->attr('title'));
 
         $this->saveValues($product, $saleUnit, $currency, $pse, price: '', promoPrice: '', quantity: '12', lowStockThreshold: '2,5');
 

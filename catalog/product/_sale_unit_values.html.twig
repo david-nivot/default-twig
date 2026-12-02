@@ -32,7 +32,8 @@
             <input type="hidden" name="sale_unit_id" value="{{ values.sale_unit.id }}">
             <input type="hidden" name="currency_id" value="{{ values.currency_id }}">
 
-            {% set labels = { price: 'Price excl. taxes', promo_price: 'Sale price excl. taxes', quantity: 'Stock' } %}
+            {% set labels = { price: 'Price excl. taxes', promo_price: 'Sale price excl. taxes', quantity: 'Stock', low_stock_threshold: 'Low stock threshold' } %}
+            {% set countedFields = ['quantity', 'low_stock_threshold'] %}
             <div class="table-responsive">
                 <table class="table table-borderless bo-card-table bo-group-prices bo-sale-unit-values" data-testid="sale-unit-values-table">
                     <thead class="table-light">
@@ -56,10 +57,10 @@
                                 </td>
                                 <td class="bo-sale-unit-values__legend"><span class="bo-sale-unit-values__label">{{ 'Catalog'|trans }}</span></td>
                                 {% for field in row.fields %}
-                                    {% set catalog = field.name == 'price' ? row.price : (field.name == 'quantity' ? row.quantity : (row.onsale ? row.sale_price : null)) %}
+                                    {% set catalog = field.name == 'price' ? row.price : (field.name == 'quantity' ? row.quantity : (field.name == 'low_stock_threshold' ? field.placeholder : (row.onsale ? row.sale_price : null))) %}
                                     <td>
                                         <span class="d-block text-end bo-group-prices__catalog" data-testid="sale-unit-values-catalog-{{ field.name }}-{{ row.id }}">
-                                            {{- catalog is not null ? catalog ~ (field.name != 'quantity' ? ' ' ~ currency.symbol) : '-' -}}
+                                            {{- catalog is not null ? catalog ~ (field.name not in countedFields ? ' ' ~ currency.symbol) : '-' -}}
                                         </span>
                                     </td>
                                 {% endfor %}
@@ -76,7 +77,7 @@
                                                    class="form-control text-end"
                                                    aria-label="{{ labels[field.name]|trans }} - {{ row.ref }}"
                                                    data-testid="sale-unit-values-{{ field.name }}-{{ row.id }}">
-                                            {% if field.name != 'quantity' %}<span class="input-group-text">{{ currency.symbol }}</span>{% endif %}
+                                            {% if field.name not in countedFields %}<span class="input-group-text">{{ currency.symbol }}</span>{% endif %}
                                         </div>
                                     </td>
                                 {% endfor %}
